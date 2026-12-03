@@ -184,7 +184,16 @@ jobs:
             core.exportVariable("BUILD_NUMBER", String(next));
             core.info(`Reserved Android versionCode ${next}`);
       - name: Build signed Android App Bundle
-        run: flutter build appbundle --release --build-number "$BUILD_NUMBER"
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5; do
+            if flutter build appbundle --release --build-number "$BUILD_NUMBER"; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 5 ]; then exit 1; fi
+            echo "Build attempt $attempt failed; waiting before retry (Maven Central may be rate-limited)..."
+            sleep $((attempt * 45))
+          done
       - name: Prepare Play phone screenshots from docs/screens
         if: ${{ inputs.upload_listing != false }}
         env:
